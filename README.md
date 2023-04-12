@@ -7,15 +7,16 @@ This software is an unofficial release for the VDS1022 with a few improvements :
 * A Python API to directly communicate with the device to log, analyse and plot
 * New shortcuts: single trigger, trigger level, offsets, coupling, inversion, reset ...
 * Added single/normal triggering for the rolling mode (time base >= 100ms/div)
+* Added a noise filtering option in the channel menu
 * Added a vertical mark cursor to adjust the pulse/slope trigger width
 * Added a vertical mark cursor to measure the duty cycle and phase angle
 * Added measures for the Math channel
-* Added an option to measure a current instead of a voltage
+* Added an option in the channel menu to measure a current instead of a voltage
 * Added buttons to change the color of the waves
 * Added buttons to store/restore the current settings while keeping the same calibration
 * Added a x20, x50 and x500 probe ratio
 * Improved the device stability and interface
-* Disabled the leave/stop confirmation while recording/playing
+* Simplified the record/play dialog
 * Merged the save image / export operation to a single button/dialog
 * Many fixes (see [change list](changes.txt))
 
@@ -30,10 +31,10 @@ This device is also sold under different brands:
 
 ## Requirements
 
-Java Runtime Environement 8 (1.8) or superior is required. Java 11 is recommended especially if you have an HDPI display.  
-To check if Java is installed with the minimum version, run `java -version` in a console.  
-Installers are available at https://adoptopenjdk.net/releases.html (OpenJDK 11 JRE ~50Mb).  
-It should work just fine on any computer/laptop as long as there's 200Mb of free RAM.  
+Java Runtime Environment 8 (1.8) or superior is required.  
+Java 11 or superior is recommended especially if you have an HDPI display.  
+Installers are available at https://adoptium.net/releases.html (JRE ~40Mb).  
+It should work just fine on any computer/laptop as long as there's 200Mb of free RAM.
 
 
 ## Install
@@ -49,8 +50,8 @@ Right click on `install-win.cmd` and select "Run as administrator".
 The script installs the driver, copies the files, registers for uninstall and creates a menu entry.  
 User settings are stored in `%APPDATA%\OWON VDS1022`.  
 
-To debug, run `%PROGRAMFILES%\OWON VDS1022\launch.cmd`.  
-To fully uninstall, open your application manager and select "OWON VDS1022"  
+To debug, run `%PROGRAMFILES%\OWON VDS1022\launch.cmd` or `%PROGRAMFILES(X86)%\OWON VDS1022\launch.cmd`.  
+To fully uninstall, open your application manager and select "OWON VDS1022" .  
 
 #### Linux (Debian based, Puppy, Fedora ...)
 
@@ -68,7 +69,7 @@ A package is avaialbe in the [AUR](https://aur.archlinux.org/) as [`owon-vds-tin
 
 #### macOS (64 bits Intel and ARM Apple silicon)
 
-Open a terminal window in this folder and execute `sudo bash install-mac.sh` .  
+Open a terminal window in this folder (without Rosetta) and execute `sudo bash install-mac.sh` .  
 
 The script simply writes the files into `/Applications/OWON VDS1022` .  
 User settings are stored in `~/Library/Application Support/OWON VDS1022`.  
@@ -98,19 +99,23 @@ The current calibration is stored in the user folder as "VDS1022xxxxxx-cals.json
 
 This project provides a Python API to directly communicate with the device.  
 It can be used for data logging or to analyse and visualise the samples in a [Jupyter Notebook](https://jupyter.org/).  
-The code and examples are available in the [api folder](api/).  
+The code and examples are available in the [api/python folder](api/python).  
+
+To install the `vds1022` module, run:
+```shell
+pip install api/python
+````
 
 Simple measure :
 
 ```python
 from vds1022 import *
 
-dev = VDS1022()
-dev.set_timerange('20ms')
-dev.set_channel(CH1, range='50v', coupling='DC', offset='0v', probe='x10')
+dev = VDS1022(debug=0)
+dev.set_channel(CH1, range='10v', offset=1/10, probe='x10')
 
-for ch1, ch2 in dev.pull_iter(freq=1, autorange=True) :
-    print('rms:%s' % ch1.rms())
+for frames in dev.fetch_iter(freq=2) :
+    print('Vrms:%s     ' % frames.ch1.rms(), end='\r')
 ```
 
 Plotting in a Jupyter notebook:
@@ -118,12 +123,12 @@ Plotting in a Jupyter notebook:
 ```python
 from vds1022 import *
 
-dev = VDS1022(debug=False)
-dev.set_timerange('5ms')
-dev.set_channel(CH1, range='10v', coupling=DC, offset=0, probe='x10')
-dev.set_channel(CH2, range='10v', coupling=DC, offset=0, probe='x10')
-dev.set_trigger(CH1, EDGE, RISE, position=0.5, level='2.5v', sweep=ONCE)
-frames = dev.pull()
+dev = VDS1022()
+dev.set_sampling('100k')
+dev.set_channel(CH1, range='20v', coupling=DC, offset=5/10, probe='x10')
+dev.set_channel(CH2, range='20v', coupling=DC, offset=1/10, probe='x10')
+dev.set_trigger(CH1, EDGE, RISE, position=1/2, level='2v')
+frames = dev.fetch()
 frames.plot()
 ```
 

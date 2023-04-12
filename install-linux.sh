@@ -8,7 +8,6 @@ _TMPDIR=$(readlink -f /tmp)
 
 _ID='owon-vds-tiny'
 _NAME='OWON VDS1022'
-_FULLNAME='OWON VDS1022 Oscilloscope'
 _GENERICNAME='Oscilloscope'
 _SUMMARY='Application for the OWON VDS1022 oscilloscope'
 _VERSION=$(<version.txt)
@@ -51,7 +50,7 @@ main () {
 
 
 	local packager
-	for packager in apt pacman dnf yum zypper ppm / ; do
+	for packager in pacman dnf yum zypper ppm apt / ; do
 		[ $packager = / ] && raise 'Package manager not supported'
 		command -v $packager >/dev/null && break
 	done
@@ -63,7 +62,7 @@ main () {
 	case $packager in
 		apt)             build-deb $arch ;;
 		pacman)          build-pac $arch ;;
-		dnf|zipper|yum)  build-rpm $arch ;;
+		dnf|zypper|yum)  build-rpm $arch ;;
 		ppm)             build-pet $arch ;;
 	esac
 
@@ -71,18 +70,18 @@ main () {
 	rm -rf "${tmpdir}"
 
 	chmod 0755 "$_PACKAGE"
-	printf "\nPackage:\n ${_PACKAGE}\n\n"
+	printf "\nPackage:\n${_PACKAGE}\n\n"
 
 
 	echo "==========================================================="
-	echo " Install package ${_PACKAGE##*/}                           "
+	echo " Install package ${_PACKAGE##*/}"
 	echo "==========================================================="
 
 	case "$packager" in
 		apt)     apt install --reinstall "$_PACKAGE" ;;
 		pacman)  pacman -U "$_PACKAGE"               ;;
 		dnf)     dnf install "$_PACKAGE"             ;;
-		zipper)  zipper install "$_PACKAGE"          ;;
+		zypper)  zypper install "$_PACKAGE"          ;;
 		yum)     yum install "$_PACKAGE"             ;;
 		ppm)     pkg -f install "$_PACKAGE"          ;;
 		*)       raise "Packager not supported"      ;;
@@ -192,7 +191,7 @@ build-rpm () {
 
 	write_files "$arch"
 
-	local files=$(find -type f | egrep -o '/.*')
+	local files=$(find ! -type d | egrep -o '/.*')
 
 	case "$arch" in
 		amd64|x86_64)   arch=x86_64  ;;
@@ -213,7 +212,7 @@ License: Multiple
 Vendor: ${_VENDOR}
 URL: ${_HOMEPAGE}
 Packager: na <na>
-Requires: libusb-1_0-0, libc.so.6, jre
+Requires: libusb-1.0.so.0, libc.so.6, jre
 AutoReqProv: no
 %define _binary_payload w6.gzdio
 %description
@@ -314,7 +313,7 @@ Comment=${_SUMMARY}
 Icon=$_ID
 Terminal=false
 Type=Application
-Exec=java -cp '/opt/$_ID/lib/*' com.owon.vds.tiny.Main
+Exec=java -cp "/opt/$_ID/lib/*" com.owon.vds.tiny.Main
 Categories=${_CATEGORIES};
 StartupWMClass=com-owon-vds-tiny-Main
 EOF
